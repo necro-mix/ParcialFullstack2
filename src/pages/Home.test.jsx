@@ -28,7 +28,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Home', () => {
-  it('carga el catálogo remoto y no simula carrito sin endpoint API', async () => {
+  it('carga el catálogo remoto y pide iniciar sesión para comprar', async () => {
     render(
       <MemoryRouter>
         <Layout><Home /></Layout>
@@ -36,8 +36,8 @@ describe('Home', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'Paracetamol 500 mg' })).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /compras no disponibles/i })[0]).toBeDisabled();
-    expect(screen.getByRole('status', { name: /carrito no disponible/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /inicia sesión para comprar/i })[0]).toHaveAttribute('href', '#/login');
+    expect(screen.getByText(/inicia sesión para ver el carrito/i)).toBeInTheDocument();
     expect(localStorage.length).toBe(0);
   });
 });

@@ -102,11 +102,11 @@ describe('ProductGrid', () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth' });
   });
 
-  it('no persiste ni simula un carrito que la API todavía no ofrece', async () => {
+  it('ofrece agregar productos al carrito sin persistirlos localmente', async () => {
     render(<ProductGrid />);
 
-    const purchaseButtons = await screen.findAllByRole('button', { name: /compras no disponibles/i });
-    expect(purchaseButtons.every((button) => button.disabled)).toBe(true);
+    const loginLinks = await screen.findAllByRole('link', { name: /inicia sesión para comprar/i });
+    expect(loginLinks).toHaveLength(testProducts.length);
     expect(localStorage.length).toBe(0);
   });
 });

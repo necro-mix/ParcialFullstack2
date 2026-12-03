@@ -49,10 +49,10 @@ describe('pruebas de componentes de catálogo con Jasmine y Karma', () => {
     expect(screen.getByText('En oferta')).toBeTruthy();
   });
 
-  it('deshabilita la compra hasta que la API ofrezca carrito y pedidos', () => {
+  it('dirige al login para comprar si no hay una sesión activa', () => {
     render(<ProductCard producto={testProducts[0]} />);
 
-    expect(screen.getByRole('button', { name: /compras no disponibles/i }).disabled).toBeTrue();
+    expect(screen.getByRole('link', { name: /inicia sesión para comprar/i }).getAttribute('href')).toBe('#/login');
     expect(localStorage.length).toBe(0);
   });
 

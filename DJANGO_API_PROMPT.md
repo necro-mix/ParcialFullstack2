@@ -8,7 +8,7 @@ Actúa como desarrollador/a senior de Django y Django REST Framework. Mantén y 
 
 ## Alcance funcional existente
 
-El cliente tiene un catálogo de productos con nombre, precio, imagen, categoría y oferta; registro e inicio de sesión; y un panel administrativo que lista usuarios, edita correo/RUN/rol, bloquea y desbloquea cuentas, administra permisos, y crea/edita/elimina productos. Actualmente el backend no tiene endpoints de carrito, pedidos/checkout, contacto, regiones ni carga de imágenes. El frontend no persiste esos datos localmente y mantiene esas funciones deshabilitadas. No afirmes que una compra/consulta se guardó sin una respuesta satisfactoria de la API. Si se amplía el backend para esas funciones, acuerda primero sus rutas, autorización, modelos y respuestas y documenta el contrato antes de habilitarlas en el cliente.
+El cliente tiene un catálogo de productos con nombre, precio, imagen, categoría y oferta; registro e inicio de sesión; un panel administrativo; carrito, checkout e historial en la API Fullstack; y un formulario público de contacto en una API móvil `/api/v1/`. El checkout solo registra un pedido pendiente: no procesa pagos ni recibe datos de despacho. El backend no tiene endpoint de detalle de pedido por ID, catálogo geográfico ni carga de imágenes. No afirmes que una compra/consulta se guardó sin una respuesta satisfactoria de la API.
 
 Los roles son `usuario`, `moderador` y `admin`. El panel permite a administradores y moderadores gestionar usuarios/productos; solo administradores administran permisos y pueden asignar el rol admin. Un moderador no puede editar ni bloquear administradores ni asignar el rol admin. Estas reglas deben validarse en el servidor, no confiar en las restricciones de la interfaz.
 
@@ -100,6 +100,31 @@ Las claves de permisos existentes son `ver-productos`, `comprar`, `ver-carrito`,
   "ver-historial": false
 }
 ```
+
+### Carrito
+
+Todos los endpoints requieren JWT. El servidor aplica el permiso `ver-carrito` al listado y `comprar` a las mutaciones correspondientes.
+
+- `GET /api/cart/` → `{"items":[{"id":7,"product":{"id":1,"name":"Producto","price":"12.50","image":"/media/producto.png","category":"Categoría","is_offer":false},"quantity":2,"line_total":"25.00"}],"total":"25.00"}`. El servidor calcula los importes con el precio actual.
+- `POST /api/cart/items/` recibe `{"product_id":1,"quantity":2}`. `quantity` es opcional y vale 1; sumar un producto ya presente incrementa su cantidad. Responde `201` si crea un ítem o `200` si incrementa uno existente, con el formato de ítem anterior.
+- `PATCH /api/cart/items/{id}/` recibe `{"quantity":3}` y devuelve el ítem actualizado.
+- `DELETE /api/cart/items/{id}/` elimina un ítem del usuario autenticado y responde `204`.
+- `DELETE /api/cart/` vacía el carrito y responde `204`.
+
+### Checkout e historial
+
+- `POST /api/cart/checkout/` requiere JWT y permiso `comprar`; recibe `{}`. El servidor calcula el total desde el carrito y, al guardar el pedido, vacía el carrito. Responde `201` con `id`, `status`, `total`, `created_at` e `items` que contienen `id`, `product`, `product_name`, `unit_price`, `quantity` y `line_total`.
+- `GET /api/orders/` requiere JWT y permiso `ver-historial`; devuelve los pedidos del usuario autenticado, como arreglo o paginación DRF compatible.
+- No existe `GET /api/orders/{id}/`.
+- El checkout no recibe ni guarda destinatario, dirección o teléfono y no procesa pagos.
+
+### Contacto (API móvil)
+
+Base URL: `http://<host>:<puerto>/api/v1`.
+
+- `POST /api/v1/registros-interes/` es público y recibe `nombre_completo`, `email`, `tipo_colaboracion` y opcionalmente `telefono`, `organizacion` y `mensaje`.
+- `tipo_colaboracion` acepta `DONACION_TRATAMIENTO`, `DONACION_EQUIPAMIENTO`, `VOLUNTARIADO_SALUD` o `ALIANZA_EMPRESA_SALUD`. No envíes `contactado`; el servidor lo establece en `false`.
+- Responde `201` con los datos del registro, `contactado` y `fecha_creacion`.
 
 ## Verificación y entrega
 

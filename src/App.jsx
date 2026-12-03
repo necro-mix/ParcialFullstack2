@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import Products from './pages/Products';
@@ -14,6 +14,7 @@ import PurchaseSuccess from './pages/PurchaseSuccess';
 import PurchaseFailed from './pages/PurchaseFailed';
 import Offers from './pages/Offers';
 import Categories from './pages/Categories';
+import OrderHistory from './pages/OrderHistory';
 
 export default function App() {
   return (
@@ -29,7 +30,9 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Register />} />
         <Route path="/carrito" element={<Cart />} />
-        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/confirmar-pedido" element={<Checkout />} />
+        <Route path="/checkout" element={<Navigate to="/confirmar-pedido" replace />} />
+        <Route path="/historial" element={<OrderHistory />} />
         <Route path="/compra-exitosa" element={<PurchaseSuccess />} />
         <Route path="/compra-no-realizada" element={<PurchaseFailed />} />
         <Route path="/admin" element={<Admin />} />

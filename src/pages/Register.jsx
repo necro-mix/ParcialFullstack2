@@ -29,7 +29,7 @@ export default function Register() {
       return;
     }
     if (!run || !validPassword || !validRegion || password !== data['confirmar-contrasena']) {
-      setError('Completa los campos obligatorios y verifica email, contraseña y ubicación.');
+      setError('Completa los campos obligatorios y verifica el correo electrónico, la contraseña y la ubicación.');
       return;
     }
     try {

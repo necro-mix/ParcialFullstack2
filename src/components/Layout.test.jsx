@@ -37,7 +37,7 @@ describe('Layout', () => {
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole('link', { name: /panel admin/i }));
+    await user.click(screen.getByRole('link', { name: /panel de administración/i }));
 
     expect(await screen.findByRole('heading', { name: /hola administrador/i })).toBeInTheDocument();
   });
@@ -63,7 +63,7 @@ describe('Layout', () => {
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole('link', { name: /panel admin/i }));
+    await user.click(screen.getByRole('link', { name: /panel de administración/i }));
 
     expect(await screen.findByRole('heading', { name: /hola moderador/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^usuarios$/i })).toBeInTheDocument();
@@ -85,7 +85,7 @@ describe('Layout', () => {
       </MemoryRouter>
     );
 
-    expect(screen.queryByRole('link', { name: /panel admin/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /panel de administración/i })).not.toBeInTheDocument();
 
     localStorage.setItem('sesionActiva', JSON.stringify({
       correo: 'persona@duoc.cl',
@@ -94,6 +94,6 @@ describe('Layout', () => {
     }));
     window.dispatchEvent(new Event('sessionchange'));
 
-    expect(await screen.findByRole('link', { name: /panel admin/i })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /panel de administración/i })).toBeInTheDocument();
   });
 });

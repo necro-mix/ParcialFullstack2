@@ -48,7 +48,7 @@ export default function Layout({ children }) {
       <div className="top-announcement">
         <div className="top-announcement-item">
           <Icon name="cart" />
-          <span>Genuinamente se me hizo mas facil hacerla segun rubrica q hacer una farmacia ma picante q casuela e' vienesa</span>
+          <span>Farmacia de Raza: salud y bienestar cerca de ti.</span>
         </div>
       </div>
       <header className="navbar">
@@ -59,17 +59,17 @@ export default function Layout({ children }) {
         <nav className="nav-links" aria-label="Navegación principal">
           <NavLink to="/" end>Inicio</NavLink>
           <NavLink to="/nosotros">Nosotros</NavLink>
-          <NavLink to="/blogs">Salud &amp; Blog</NavLink>
+          <NavLink to="/blogs">Salud y artículos</NavLink>
           <NavLink to="/contacto">Contacto</NavLink>
           {!session && <NavLink to="/login">Iniciar Sesión</NavLink>}
           {!session && <NavLink to="/registro">Crear Cuenta</NavLink>}
-          {canAccessAdmin && <NavLink to="/admin" className="admin-link">Panel Admin</NavLink>}
+          {session && <NavLink to="/historial">Mis pedidos</NavLink>}
+          {canAccessAdmin && <NavLink to="/admin" className="admin-link">Panel de administración</NavLink>}
           {session && <button id="nav-logout" type="button" onClick={handleLogout}>Cerrar Sesión</button>}
         </nav>
-        <div className="cart-status" role="status" aria-label="Carrito no disponible">
-          <Icon name="cart" />
-          <span>Carrito no disponible</span>
-        </div>
+        {session
+          ? <Link to="/carrito" className="cart-status" aria-label="Ver carrito"><Icon name="cart" /><span>Carrito</span></Link>
+          : <div className="cart-status"><Icon name="cart" /><span>Inicia sesión para ver el carrito</span></div>}
       </header>
       <main>{children}</main>
       <footer>
@@ -87,12 +87,12 @@ export default function Layout({ children }) {
             <ul><li><Link to="/contacto">Centro de Ayuda</Link></li><li><Link to="/login">Acceso Clientes</Link></li><li><Link to="/registro">Registro de Usuarios</Link></li></ul>
           </div>
           <div className="footer-col">
-            <h5>Legal &amp; Calidad</h5>
+            <h5>Aspectos legales y calidad</h5>
             <ul><li><Link to="/">Términos y Condiciones</Link></li><li><Link to="/">Política de Privacidad</Link></li><li><Link to="/">Resolución Sanitaria</Link></li></ul>
           </div>
         </div>
         <div className="footer-bottom">
-          <p>© 2026 UnaFarmaciaPeroDeRazaRaaaaza. Todos los derechos reservados.</p>
+          <p>© 2026 Farmacia de Raza. Todos los derechos reservados.</p>
           <p>Plataforma de Producción v3.0.0</p>
         </div>
       </footer>

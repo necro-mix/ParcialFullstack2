@@ -1,7 +1,13 @@
 const API_BASE_URL = String(
-  import.meta.env?.VITE_API_BASE_URL || 'http://192.168.1.94:12696/api/',
+  import.meta.env?.VITE_API_BASE_URL || 'http://localhost:12696/api/',
 ).trim();
 const API_ROOT = new URL(API_BASE_URL.endsWith('/') ? API_BASE_URL : `${API_BASE_URL}/`);
+const CONTACT_API_BASE_URL = String(
+  import.meta.env?.VITE_CONTACT_API_BASE_URL || `${API_ROOT.origin}/api/v1/`,
+).trim();
+const CONTACT_API_ROOT = new URL(
+  CONTACT_API_BASE_URL.endsWith('/') ? CONTACT_API_BASE_URL : `${CONTACT_API_BASE_URL}/`,
+);
 const ACCESS_TOKEN_KEY = 'apiAccessToken';
 const REFRESH_TOKEN_KEY = 'apiRefreshToken';
 
@@ -11,7 +17,7 @@ function emit(name) {
 
 function normalizeUser(user) {
   if (!user || typeof user !== 'object') {
-    throw new Error('La API devolvió un usuario con un formato inválido.');
+    throw new Error('El servidor devolvió un usuario con un formato inválido.');
   }
   const email = user.email ?? user.correo;
   const role = user.role ?? user.rol;
@@ -23,7 +29,7 @@ function normalizeUser(user) {
     || !['usuario', 'moderador', 'admin'].includes(role)
     || typeof isActive !== 'boolean'
   ) {
-    throw new Error('La API devolvió un usuario con un formato inválido.');
+    throw new Error('El servidor devolvió un usuario con un formato inválido.');
   }
 
   return {
@@ -39,7 +45,7 @@ function normalizeUser(user) {
 
 function normalizeProduct(product) {
   if (!product || typeof product !== 'object') {
-    throw new Error('La API devolvió un producto con un formato inválido.');
+    throw new Error('El servidor devolvió un producto con un formato inválido.');
   }
   const nombre = product.name ?? product.nombre;
   const precio = Number(product.price ?? product.precio);
@@ -58,7 +64,7 @@ function normalizeProduct(product) {
     || !categoria
     || typeof oferta !== 'boolean'
   ) {
-    throw new Error('La API devolvió un producto con un formato inválido.');
+    throw new Error('El servidor devolvió un producto con un formato inválido.');
   }
 
   const normalized = {
@@ -72,12 +78,60 @@ function normalizeProduct(product) {
   return normalized;
 }
 
-function resolveRequestUrl(path) {
+function normalizeCartItem(item) {
+  if (!item || typeof item !== 'object' || item.id === undefined) {
+    throw new Error('El servidor devolvió un artículo del carrito con un formato inválido.');
+  }
+  const quantity = Number(item.quantity);
+  const product = normalizeProduct(item.product);
+  const lineTotal = Number(item.line_total);
+  if (!Number.isInteger(quantity) || quantity < 1 || !Number.isFinite(lineTotal)) {
+    throw new Error('El servidor devolvió un artículo del carrito con un formato inválido.');
+  }
+  return { id: item.id, product, quantity, lineTotal };
+}
+
+function normalizeOrder(order) {
+  if (!order || typeof order !== 'object' || order.id === undefined || !Array.isArray(order.items)) {
+    throw new Error('El servidor devolvió un pedido con un formato inválido.');
+  }
+  const total = Number(order.total);
+  if (!Number.isFinite(total) || typeof order.status !== 'string') {
+    throw new Error('El servidor devolvió un pedido con un formato inválido.');
+  }
+  const items = order.items.map((item) => {
+    const quantity = Number(item.quantity);
+    const unitPrice = Number(item.unit_price);
+    const lineTotal = Number(item.line_total);
+    if (
+      item.id === undefined
+      || item.product === undefined
+      || typeof item.product_name !== 'string'
+      || !Number.isInteger(quantity)
+      || quantity < 1
+      || !Number.isFinite(unitPrice)
+      || !Number.isFinite(lineTotal)
+    ) {
+      throw new Error('El servidor devolvió un pedido con un formato inválido.');
+    }
+    return {
+      id: item.id,
+      productId: item.product,
+      productName: item.product_name,
+      unitPrice,
+      quantity,
+      lineTotal,
+    };
+  });
+  return { id: order.id, status: order.status, total, createdAt: order.created_at, items };
+}
+
+function resolveRequestUrl(path, apiRoot = API_ROOT) {
   const isAbsoluteUrl = /^https?:\/\//i.test(path);
   const endpoint = isAbsoluteUrl ? path : path.replace(/^\/api\/?/, '').replace(/^\/+/, '');
-  const url = new URL(endpoint, API_ROOT);
-  if (url.origin !== API_ROOT.origin || !url.pathname.startsWith(API_ROOT.pathname)) {
-    throw new Error('La API devolvió una página en un origen distinto al configurado.');
+  const url = new URL(endpoint, apiRoot);
+  if (url.origin !== apiRoot.origin || !url.pathname.startsWith(apiRoot.pathname)) {
+    throw new Error('El servidor devolvió un enlace a un origen distinto al configurado.');
   }
   return url.toString();
 }
@@ -86,7 +140,7 @@ async function getAllPages(path, normalize) {
   const firstPage = await request(path);
   if (Array.isArray(firstPage)) return firstPage.map(normalize);
   if (!Array.isArray(firstPage?.results)) {
-    throw new Error('La API devolvió una lista con un formato inválido.');
+    throw new Error('El servidor devolvió una lista con un formato inválido.');
   }
 
   const items = [...firstPage.results];
@@ -94,14 +148,14 @@ async function getAllPages(path, normalize) {
   let next = firstPage.next;
   while (next) {
     if (typeof next !== 'string') {
-      throw new Error('La API devolvió un enlace de paginación inválido.');
+      throw new Error('El servidor devolvió un enlace de paginación inválido.');
     }
     const url = resolveRequestUrl(next);
-    if (visited.has(url)) throw new Error('La API devolvió un ciclo en la paginación.');
+    if (visited.has(url)) throw new Error('El servidor devolvió un ciclo en la paginación.');
     visited.add(url);
     const page = await request(url);
     if (!Array.isArray(page?.results)) {
-      throw new Error('La API devolvió una página con un formato inválido.');
+      throw new Error('El servidor devolvió una página con un formato inválido.');
     }
     items.push(...page.results);
     next = page.next;
@@ -117,10 +171,16 @@ async function getErrorMessage(response) {
     const firstError = Object.values(body).flat().find((value) => typeof value === 'string');
     if (firstError) return firstError;
   }
-  return `La solicitud a la API falló (${response.status}).`;
+  return `La solicitud al servidor falló (${response.status}).`;
 }
 
-async function request(path, { method = 'GET', body, authenticated = true, retry = true } = {}) {
+async function request(path, {
+  method = 'GET',
+  body,
+  authenticated = true,
+  retry = true,
+  apiRoot = API_ROOT,
+} = {}) {
   const headers = new Headers();
   if (body !== undefined) headers.set('Content-Type', 'application/json');
   if (authenticated) {
@@ -130,13 +190,13 @@ async function request(path, { method = 'GET', body, authenticated = true, retry
 
   let response;
   try {
-    response = await fetch(resolveRequestUrl(path), {
+    response = await fetch(resolveRequestUrl(path, apiRoot), {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new Error('No fue posible conectar con la API. Revisa la URL y tu conexión.');
+    throw new Error('No fue posible conectar con el servidor. Revisa la dirección y tu conexión.');
   }
 
   if (response.status === 401 && authenticated && retry) {
@@ -157,7 +217,7 @@ async function request(path, { method = 'GET', body, authenticated = true, retry
         const tokens = await refreshed.json();
         if (tokens.access) {
           localStorage.setItem(ACCESS_TOKEN_KEY, tokens.access);
-          return request(path, { method, body, authenticated, retry: false });
+          return request(path, { method, body, authenticated, retry: false, apiRoot });
         }
       }
     }
@@ -200,7 +260,7 @@ export async function apiLoginUser(email, password) {
     body: { email: String(email).trim().toLowerCase(), password },
   });
   if (!result?.access || !result?.refresh || !result?.user) {
-    throw new Error('La respuesta de inicio de sesión no contiene la sesión esperada.');
+    throw new Error('La respuesta del servidor no contiene los datos de sesión esperados.');
   }
 
   const user = normalizeUser(result.user);
@@ -279,10 +339,10 @@ export async function apiGetUserPermissions(id) {
   const result = await request(`/api/users/${encodeURIComponent(id)}/permissions/`);
   const permissions = result.permissions;
   if (!permissions || typeof permissions !== 'object' || Array.isArray(permissions)) {
-    throw new Error('La API devolvió permisos con un formato inválido.');
+    throw new Error('El servidor devolvió permisos con un formato inválido.');
   }
   if (Object.values(permissions).some((value) => typeof value !== 'boolean')) {
-    throw new Error('La API devolvió permisos con un formato inválido.');
+    throw new Error('El servidor devolvió permisos con un formato inválido.');
   }
   return permissions;
 }
@@ -293,4 +353,74 @@ export async function apiSaveUserPermissions(id, permissions) {
     body: { permissions },
   });
   emit('userschange');
+}
+
+export async function apiGetCart() {
+  const result = await request('/api/cart/');
+  if (!Array.isArray(result?.items)) {
+    throw new Error('El servidor devolvió un carrito con un formato inválido.');
+  }
+  const total = Number(result.total);
+  if (!Number.isFinite(total)) {
+    throw new Error('El servidor devolvió un carrito con un formato inválido.');
+  }
+  return { items: result.items.map(normalizeCartItem), total };
+}
+
+export async function apiAddCartItem(productId, quantity = 1) {
+  const result = await request('/api/cart/items/', {
+    method: 'POST',
+    body: { product_id: productId, quantity },
+  });
+  const item = normalizeCartItem(result);
+  emit('cartchange');
+  return item;
+}
+
+export async function apiUpdateCartItem(id, quantity) {
+  const result = await request(`/api/cart/items/${encodeURIComponent(id)}/`, {
+    method: 'PATCH',
+    body: { quantity },
+  });
+  const item = normalizeCartItem(result);
+  emit('cartchange');
+  return item;
+}
+
+export async function apiDeleteCartItem(id) {
+  await request(`/api/cart/items/${encodeURIComponent(id)}/`, { method: 'DELETE' });
+  emit('cartchange');
+}
+
+export async function apiClearCart() {
+  await request('/api/cart/', { method: 'DELETE' });
+  emit('cartchange');
+}
+
+export async function apiCheckoutOrder() {
+  const result = await request('/api/cart/checkout/', { method: 'POST', body: {} });
+  const order = normalizeOrder(result);
+  emit('cartchange');
+  emit('orderschange');
+  return order;
+}
+
+export async function apiGetOrders() {
+  return getAllPages('/api/orders/', normalizeOrder);
+}
+
+export async function apiSubmitContact(contact) {
+  return request('registros-interes/', {
+    method: 'POST',
+    authenticated: false,
+    apiRoot: CONTACT_API_ROOT,
+    body: {
+      nombre_completo: contact.nombreCompleto,
+      email: String(contact.email).trim().toLowerCase(),
+      telefono: contact.telefono || '',
+      organizacion: contact.organizacion || '',
+      tipo_colaboracion: contact.tipoColaboracion,
+      mensaje: contact.mensaje || '',
+    },
+  });
 }

@@ -26,7 +26,7 @@ export default function Home() {
         </main>
       </div>
       <section className="media-section container" aria-labelledby="health-video-title">
-        <div className="section-title"><h3 id="health-video-title">Video embedido porque era requisito</h3><p>Y como era requisito aquí tiene un video de un episodio de Hágalo usted mismo.</p></div>
+        <div className="section-title"><h3 id="health-video-title">Video recomendado</h3><p>Disfruta este episodio de Hágalo usted mismo.</p></div>
         <video controls preload="metadata" poster={`${import.meta.env.BASE_URL}media/pediasure.png`}><source src={`${import.meta.env.BASE_URL}media/video.mp4`} type="video/mp4" /><track kind="captions" src={`${import.meta.env.BASE_URL}media/video-captions.vtt`} srcLang="es" label="Español" />Tu navegador no admite la reproducción de videos.</video>
       </section>
       <section className="container home-actions"><Link to="/ofertas" className="btn-submit">Ver ofertas</Link><Link to="/categorias" className="btn-secondary">Ver categorías</Link></section>

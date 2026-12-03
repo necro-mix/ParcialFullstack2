@@ -1,8 +1,14 @@
 # Farmacia de Raza
 
-Aplicación frontend de una farmacia en línea, construida con React y JavaScript. El catálogo, registro, inicio de sesión y panel administrativo consumen la API Django. Las pantallas de carrito, pedidos y contacto quedan deshabilitadas hasta que el backend exponga sus endpoints.
+Aplicación frontend de una farmacia en línea, construida con React y JavaScript. El catálogo, registro, inicio de sesión, panel administrativo, carrito, pedidos e historial consumen la API Fullstack; el formulario de contacto consume la API móvil.
 
-> **Persistencia:** productos y usuarios se consultan y modifican en Django. El navegador conserva únicamente JWT y los datos mínimos de la sesión activa. La API aún no ofrece carrito, pedidos ni envío de contacto; la interfaz no finge guardar esas operaciones.
+Documentación de entrega: [Manual de usuario (Word)](./MANUAL_USUARIO.docx),
+[versión editable Markdown](./MANUAL_USUARIO.md),
+[Documento de APIs e integración](./API_INTEGRACION.md),
+[Especificación de requisitos (ERS)](./ERS_V2.md) y
+[Proceso de pruebas](./TESTING.md). Paquetes de código: [frontend completo](./EntregaFrontEndFullstack2.zip) y [API Django](./EntregaBackendDjango.zip).
+
+> **Persistencia:** productos, usuarios, carrito y pedidos se consultan y modifican en sus APIs. El navegador conserva únicamente JWT y los datos mínimos de la sesión activa. La confirmación registra un pedido pendiente; no procesa pagos ni guarda datos de despacho.
 
 ## Requisitos y comandos
 
@@ -72,9 +78,9 @@ test/jasmine-setup.js      DOM simulado para Jasmine
 
 ## Conectar la API Django
 
-El cliente apunta por defecto a `http://192.168.1.94:12696/api/`. `.env.example` contiene esa misma URL; para cambiarla, copia el archivo a `.env.local`, modifica `VITE_API_BASE_URL` y reinicia Vite. El catálogo, ofertas, registro, login y panel admin usan siempre el backend: no hay fallback de usuarios o productos en `localStorage`. Los errores remotos se muestran sin ocultarlos con datos locales.
+El cliente apunta por defecto a `http://localhost:12696/api/` para Fullstack y a `http://localhost:12696/api/v1/` para contacto. `.env.example` contiene ambas URLs; para cambiar los servicios, copia el archivo a `.env.local`, modifica `VITE_API_BASE_URL` y/o `VITE_CONTACT_API_BASE_URL` y reinicia Vite. El catálogo, ofertas, registro, login, administración, carrito, pedidos y contacto usan siempre sus APIs; no hay fallback de datos remotos en `localStorage`. Los errores remotos se muestran sin ocultarlos con datos locales.
 
-El cliente requiere el contrato de endpoints, campos y JWT documentado en [DJANGO_API_PROMPT.md](./DJANGO_API_PROMPT.md). Configura CORS en Django para el origen del frontend. Los roles y permisos deben validarse siempre en el servidor. El servidor usa HTTP en la red local: no lo expongas a Internet ni uses credenciales reales hasta habilitar HTTPS. Los JWT se guardan localmente según el requisito de sesión; `localStorage` es accesible para JavaScript y requiere protección contra XSS.
+El cliente requiere el contrato de endpoints, campos y JWT documentado en [DJANGO_API_PROMPT.md](./DJANGO_API_PROMPT.md), además del contrato de carrito, pedidos y contacto descrito allí. Configura CORS en Django para el origen del frontend. Los roles y permisos deben validarse siempre en el servidor. El servidor usa HTTP en la red local: no lo expongas a Internet ni uses credenciales reales hasta habilitar HTTPS. Los JWT se guardan localmente según el requisito de sesión; `localStorage` es accesible para JavaScript y requiere protección contra XSS.
 
 ### Rutas
 
@@ -88,8 +94,9 @@ Las rutas se declaran en `src/App.jsx`:
 | `/ofertas` | `Offers` | Productos remotos con `is_offer=true` |
 | `/nosotros`, `/blogs`, `/contacto` | `About`, `Blog`, `Contact` | Contenido informativo y contacto |
 | `/login`, `/registro` | `Login`, `Register` | Acceso y creación de cuenta |
-| `/carrito`, `/checkout` | `Cart`, `Checkout` | Informan que faltan endpoints de carrito/pedidos |
-| `/compra-exitosa`, `/compra-no-realizada` | `PurchaseSuccess`, `PurchaseFailed` | No confirma pedidos: el endpoint todavía no existe |
+| `/carrito`, `/confirmar-pedido` | `Cart`, `Checkout` | Gestiona el carrito remoto y registra pedidos pendientes (`/checkout` redirige a la ruta en español) |
+| `/historial` | `OrderHistory` | Consulta pedidos del usuario (requiere permiso `ver-historial`) |
+| `/compra-exitosa`, `/compra-no-realizada` | `PurchaseSuccess`, `PurchaseFailed` | Confirma visualmente solo pedidos devueltos satisfactoriamente por la API |
 | `/admin` | `Admin` | Gestión de usuarios, estados y permisos |
 
 El `*` final de `App.jsx` es la ruta de respaldo para direcciones desconocidas. Para añadir una página, crea un componente en `src/pages/`, impórtalo en `App.jsx` y agrega su `<Route>`. Si debe aparecer en la navegación, agrega también un enlace en `src/components/Layout.jsx`.
@@ -98,7 +105,7 @@ El `*` final de `App.jsx` es la ruta de respaldo para direcciones desconocidas. 
 
 ### Productos y categorías
 
-Los productos se consultan desde `GET /api/products/` y se gestionan desde el panel admin. La API ya contiene los siete productos iniciales migrados y verificados. El frontend conserva los archivos de imagen en `public/media/` y la API guarda sus rutas `/media/...`; no se proporcionó un endpoint de carga de archivos.
+Los productos se consultan desde `GET /api/products/` y se gestionan desde el panel de administración. La API ya contiene los siete productos iniciales migrados y verificados. El frontend conserva los archivos de imagen en `public/media/` y la API guarda sus rutas `/media/...`; no se proporcionó un endpoint de carga de archivos.
 
 El registro envía región y comuna como texto a la API; no hay un endpoint de catálogo geográfico disponible.
 
@@ -123,7 +130,11 @@ Al cambiar una validación, revisa tanto el formulario como las pruebas de `src/
 
 ### Carrito y compra
 
-La API actual no tiene rutas de carrito, checkout/pedidos ni contacto. Por eso las compras y el envío del formulario de contacto están deshabilitados y no se almacenan en el navegador. Para habilitarlos, primero agrega al backend endpoints autenticados para carrito (listar/agregar/eliminar/vaciar) y pedidos (crear/consultar), además del endpoint de contacto si se requiere; luego conecta la UI a esos contratos.
+El carrito usa `GET /api/cart/`, `POST /api/cart/items/`, `PATCH /api/cart/items/{id}/`, `DELETE /api/cart/items/{id}/` y `DELETE /api/cart/`. La confirmación envía `POST /api/cart/checkout/` con `{}`; el backend calcula el total y vacía el carrito solo al crear el pedido. La aplicación no guarda cantidades ni importes del carrito en `localStorage`.
+
+El historial consulta `GET /api/orders/`; el permiso `ver-historial` está habilitado por defecto para usuarios nuevos y existentes. Un administrador puede desactivarlo para una cuenta. No hay endpoint de detalle individual del pedido. La API no recibe datos de despacho ni realiza cobros: registra un pedido pendiente. La pantalla de confirmación muestra el pedido solo tras respuesta exitosa de la API.
+
+El formulario público de contacto envía `POST /api/v1/registros-interes/` con nombre completo, correo, tipo de colaboración y los campos opcionales teléfono, organización y mensaje. No envía el campo `contactado`.
 
 ### Usuarios, permisos y administrador
 

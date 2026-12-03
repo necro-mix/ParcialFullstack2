@@ -14,8 +14,12 @@ import {
 } from '../api';
 
 const editablePermissions = [
-  { key: 'acceso-admin', label: 'Acceso admin' },
+  { key: 'ver-productos', label: 'Ver productos' },
+  { key: 'comprar', label: 'Comprar' },
+  { key: 'ver-carrito', label: 'Ver carrito' },
+  { key: 'acceso-admin', label: 'Acceso al panel administrativo' },
   { key: 'editar-perfil', label: 'Editar perfil' },
+  { key: 'ver-historial', label: 'Ver historial' },
 ];
 
 export default function Admin() {
@@ -53,7 +57,7 @@ export default function Admin() {
     return () => { active = false; };
   }, []);
 
-  if (!user || !['admin', 'moderador'].includes(user.rol)) return <section className="container content-section"><h1>Acceso denied</h1><p>No tienes permisos para acceder al panel administrativo.</p></section>;
+  if (!user || !['admin', 'moderador'].includes(user.rol)) return <section className="container content-section"><h1>Acceso denegado</h1><p>No tienes permisos para acceder al panel administrativo.</p></section>;
   const isAdmin = user.rol === 'admin';
   const refreshUsers = async () => {
     const currentRole = getUserByEmail(session?.correo)?.rol;
@@ -189,9 +193,9 @@ export default function Admin() {
   return (
     <div className="admin-container">
       <aside className="admin-sidebar">
-        <div className="sidebar-header"><h3>Admin Panel</h3><p>{session.correo}</p></div>
+        <div className="sidebar-header"><h3>Panel de administración</h3><p>{session.correo}</p></div>
         <nav className="sidebar-nav" aria-label="Panel administrativo">
-          <button className={`nav-item ${section === 'dashboard' ? 'active' : ''}`} type="button" onClick={() => setSection('dashboard')}>Dashboard</button>
+          <button className={`nav-item ${section === 'dashboard' ? 'active' : ''}`} type="button" onClick={() => setSection('dashboard')}>Resumen</button>
           <button className={`nav-item ${section === 'usuarios' ? 'active' : ''}`} type="button" onClick={() => setSection('usuarios')}>Usuarios</button>
           <button className={`nav-item ${section === 'productos' ? 'active' : ''}`} type="button" onClick={() => setSection('productos')}>Productos</button>
           {isAdmin && <button className={`nav-item ${section === 'permisos' ? 'active' : ''}`} type="button" onClick={() => setSection('permisos')}>Permisos</button>}
@@ -199,8 +203,8 @@ export default function Admin() {
       </aside>
       <main className="admin-main">
         {adminError && <p className="error-msg" role="alert">{adminError}</p>}
-        {section === 'dashboard' && <section className="admin-section active"><div className="section-header"><h1>¡HOLA {isAdmin ? 'Administrador' : 'Moderador'}!</h1><p>Bienvenido al panel de administración de Farmacia de Raza</p></div><div className="dashboard-cards"><div className="stat-card"><h3>Total Usuarios</h3><p className="stat-number">{stats.total}</p></div><div className="stat-card"><h3>Administradores</h3><p className="stat-number">{stats.admins}</p></div><div className="stat-card"><h3>Usuarios Activos</h3><p className="stat-number">{stats.active}</p></div><div className="stat-card"><h3>Usuarios Bloqueados</h3><p className="stat-number">{stats.blocked}</p></div></div></section>}
-        {section === 'usuarios' && <section className="admin-section active"><div className="section-header"><h1>Gestión de Usuarios</h1><p>Administra todos los usuarios del sistema</p></div><div className="usuarios-container"><table className="usuarios-table"><thead><tr><th>Correo</th><th>RUN</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{users.map((item) => { const state = item.estado; return <tr key={item.id}><td>{item.correo}</td><td>{item.run}</td><td><span className={`rol-badge rol-${item.rol}`}>{item.rol === 'admin' ? 'Admin' : item.rol === 'moderador' ? 'Moderador' : 'Usuario'}</span></td><td><span className={`estado-badge estado-${state}`}>{state === 'activo' ? 'Activo' : 'Bloqueado'}</span></td><td><div className="tabla-acciones"><button className="btn-action btn-edit" type="button" onClick={() => beginEdit(item)}>Editar</button><button className="btn-action btn-block" type="button" onClick={() => toggleState(item)}>{state === 'activo' ? 'Bloquear' : 'Desbloquear'}</button></div></td></tr>; })}</tbody></table>{editForm && <div className="edit-user-panel"><h3>Editar usuario</h3><div className="edit-user-grid"><div className="form-group"><label htmlFor="admin-edit-correo">Correo</label><input id="admin-edit-correo" value={editForm.correo} onChange={(event) => setEditForm((current) => ({ ...current, correo: event.target.value }))} /></div><div className="form-group"><label htmlFor="admin-edit-run">RUN</label><input id="admin-edit-run" value={editForm.run} onChange={(event) => setEditForm((current) => ({ ...current, run: event.target.value }))} /></div><div className="form-group"><label htmlFor="admin-edit-rol">Rol</label><select id="admin-edit-rol" value={editForm.rol} onChange={(event) => setEditForm((current) => ({ ...current, rol: event.target.value }))}><option value="usuario">Usuario</option><option value="moderador">Moderador</option><option value="admin" disabled={!isAdmin}>Admin</option></select></div></div><button className="btn-save" type="button" onClick={saveEdit}>Guardar cambios</button></div>}</div></section>}
+        {section === 'dashboard' && <section className="admin-section active"><div className="section-header"><h1>¡HOLA {isAdmin ? 'Administrador' : 'Moderador'}!</h1><p>Bienvenido al panel de administración de Farmacia de Raza</p></div><div className="dashboard-cards"><div className="stat-card"><h3>Total de usuarios</h3><p className="stat-number">{stats.total}</p></div><div className="stat-card"><h3>Administradores</h3><p className="stat-number">{stats.admins}</p></div><div className="stat-card"><h3>Usuarios activos</h3><p className="stat-number">{stats.active}</p></div><div className="stat-card"><h3>Usuarios bloqueados</h3><p className="stat-number">{stats.blocked}</p></div></div></section>}
+        {section === 'usuarios' && <section className="admin-section active"><div className="section-header"><h1>Gestión de Usuarios</h1><p>Administra todos los usuarios del sistema</p></div><div className="usuarios-container"><table className="usuarios-table"><thead><tr><th>Correo</th><th>RUN</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{users.map((item) => { const state = item.estado; return <tr key={item.id}><td>{item.correo}</td><td>{item.run}</td><td><span className={`rol-badge rol-${item.rol}`}>{item.rol === 'admin' ? 'Administrador' : item.rol === 'moderador' ? 'Moderador' : 'Usuario'}</span></td><td><span className={`estado-badge estado-${state}`}>{state === 'activo' ? 'Activo' : 'Bloqueado'}</span></td><td><div className="tabla-acciones"><button className="btn-action btn-edit" type="button" onClick={() => beginEdit(item)}>Editar</button><button className="btn-action btn-block" type="button" onClick={() => toggleState(item)}>{state === 'activo' ? 'Bloquear' : 'Desbloquear'}</button></div></td></tr>; })}</tbody></table>{editForm && <div className="edit-user-panel"><h3>Editar usuario</h3><div className="edit-user-grid"><div className="form-group"><label htmlFor="admin-edit-correo">Correo</label><input id="admin-edit-correo" value={editForm.correo} onChange={(event) => setEditForm((current) => ({ ...current, correo: event.target.value }))} /></div><div className="form-group"><label htmlFor="admin-edit-run">RUN</label><input id="admin-edit-run" value={editForm.run} onChange={(event) => setEditForm((current) => ({ ...current, run: event.target.value }))} /></div><div className="form-group"><label htmlFor="admin-edit-rol">Rol</label><select id="admin-edit-rol" value={editForm.rol} onChange={(event) => setEditForm((current) => ({ ...current, rol: event.target.value }))}><option value="usuario">Usuario</option><option value="moderador">Moderador</option><option value="admin" disabled={!isAdmin}>Administrador</option></select></div></div><button className="btn-save" type="button" onClick={saveEdit}>Guardar cambios</button></div>}</div></section>}
         {section === 'productos' && (
           <section className="admin-section active">
             <div className="section-header">

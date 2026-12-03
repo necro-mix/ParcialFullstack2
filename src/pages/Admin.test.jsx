@@ -29,7 +29,7 @@ const permissionsDefault = {
   'ver-carrito': true,
   'acceso-admin': false,
   'editar-perfil': true,
-  'ver-historial': false,
+  'ver-historial': true,
 };
 
 beforeEach(() => {
@@ -126,7 +126,7 @@ describe('Admin conectado a la API', () => {
     await user.click(screen.getByRole('button', { name: /^usuarios$/i }));
     expect(screen.queryByText('admin@duoc.cl')).not.toBeInTheDocument();
     await user.click(within(screen.getByRole('row', { name: /juan@duoc\.cl/i })).getByRole('button', { name: /editar/i }));
-    expect(screen.getByRole('option', { name: 'Admin' })).toBeDisabled();
+    expect(screen.getByRole('option', { name: 'Administrador' })).toBeDisabled();
     await user.selectOptions(screen.getByLabelText(/^rol$/i), 'moderador');
     await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
 
@@ -137,7 +137,7 @@ describe('Admin conectado a la API', () => {
     localStorage.setItem('sesionActiva', JSON.stringify(serverUsers[1]));
     render(<Admin />);
 
-    expect(screen.getByRole('heading', { name: /acceso denied/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /acceso denegado/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^productos$/i })).not.toBeInTheDocument();
   });
 
@@ -148,11 +148,13 @@ describe('Admin conectado a la API', () => {
     await user.click(screen.getByRole('button', { name: /^permisos$/i }));
     await user.selectOptions(screen.getByLabelText(/selecciona un usuario/i), 'juan@duoc.cl');
     expect(api.apiGetUserPermissions).toHaveBeenCalledWith(2);
-    await user.click(screen.getByLabelText(/acceso admin/i));
+    expect(screen.getByLabelText(/ver historial/i)).toBeChecked();
+    await user.click(screen.getByLabelText(/acceso al panel administrativo/i));
     await user.click(screen.getByLabelText(/editar perfil/i));
     await user.click(screen.getByRole('button', { name: /guardar permisos/i }));
 
     expect(api.apiSaveUserPermissions).toHaveBeenCalledWith(2, expect.objectContaining({
+      'ver-historial': true,
       'acceso-admin': true,
       'editar-perfil': false,
     }));

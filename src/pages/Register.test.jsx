@@ -127,7 +127,7 @@ describe('registro e inicio de sesión con API', () => {
     await user.click(screen.getByRole('button', { name: /iniciar sesión/i }));
 
     expect(await screen.findByText(/home/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /panel admin/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /panel de administración/i })).toBeInTheDocument();
     expect(localStorage.getItem('apiAccessToken')).toBe('access-token');
     expect(localStorage.getItem('usuarios')).toBeNull();
   });
