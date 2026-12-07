@@ -354,7 +354,6 @@ export async function apiSaveUserPermissions(id, permissions) {
   });
   emit('userschange');
 }
-
 export async function apiGetCart() {
   const result = await request('/api/cart/');
   if (!Array.isArray(result?.items)) {

@@ -116,7 +116,7 @@ export default function Cart() {
           </div>
         </>
       )}
-      {!error && <p><Link to="/productos">Volver al catálogo</Link></p>}
+      {!error && <p><Link to="/productos">Volver al catálogo</Link></p>
     </section>
   );
 }

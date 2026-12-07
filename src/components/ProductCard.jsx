@@ -25,7 +25,9 @@ export default function ProductCard({ producto }) {
 
   return (
     <article className="card product-card">
-      <div className="card-img-wrapper"><img src={producto.src} alt={producto.nombre} /></div>
+      <div className="card-img-wrapper">
+        <img src={producto.src} alt={producto.nombre} />
+      </div>
       <div>
         <OfferBadge product={producto} />
         <h3>{producto.nombre}</h3>
@@ -40,7 +42,7 @@ export default function ProductCard({ producto }) {
         )
         : <a className="btn-add" href="#/login">Inicia sesión para comprar</a>}
       {message && <small role="status">{message}</small>}
-      {error && <small className="error-msg" role="alert">{error}</small>}
+      {error && <small className="error-msg" role="alert">{error}</small>
     </article>
   );
 }
